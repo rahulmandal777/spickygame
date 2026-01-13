@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Spiky Danger</title>
+<style>
+    body {
+        margin: 0;
+        background: #111;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        font-family: Arial, sans-serif;
+        color: white;
+    }
+
+    canvas {
+        background: #1e1e1e;
+        border: 3px solid #ff3c3c;
+    }
+
+    .ui {
+        position: absolute;
+        top: 10px;
+        text-align: center;
+        width: 100%;
+        font-size: 14px;
+    }
+</style>
+</head>
+<body>
+
+<div class="ui">⬅️ ➡️ Move | Avoid the Spikes</div>
+<canvas id="game" width="400" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player = {
+    x: 180,
+    y: 520,
+    size: 30,
+    speed: 6
+};
+
+let spikes = [];
+let keys = {};
+let gameOver = false;
+let score = 0;
+let spikeSpeed = 3;
+
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+function spawnSpike() {
+    spikes.push({
+        x: Math.random() * (canvas.width - 30),
+        y: -30,
+        size: 30
+    });
+}
+
+setInterval(() => {
+    if (!gameOver) spawnSpike();
+}, 700);
+
+function update() {
+    if (gameOver) return;
+
+    // Player movement
+    if (keys["ArrowLeft"] && player.x > 0)
+        player.x -= player.speed;
+    if (keys["ArrowRight"] && player.x < canvas.width - player.size)
+        player.x += player.speed;
+
+    // Spikes movement
+    spikes.forEach(spike => {
+        spike.y += spikeSpeed;
+
+        // Collision
+        if (
+            spike.x < player.x + player.size &&
+            spike.x + spike.size > player.x &&
+            spike.y < player.y + player.size &&
+            spike.y + spike.size > player.y
+        ) {
+            gameOver = true;
+        }
+    });
+
+    // Remove offscreen spikes
+    spikes = spikes.filter(s => s.y < canvas.height);
+
+    score++;
+    spikeSpeed += 0.0005;
+}
+
+function drawPlayer() {
+    ctx.fillStyle = "#00ffcc";
+    ctx.fillRect(player.x, player.y, player.size, player.size);
+}
+
+function drawSpike(spike) {
+    ctx.fillStyle = "#ff3c3c";
+    ctx.beginPath();
+    ctx.moveTo(spike.x + spike.size / 2, spike.y);
+    ctx.lineTo(spike.x, spike.y + spike.size);
+    ctx.lineTo(spike.x + spike.size, spike.y + spike.size);
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawScore() {
+    ctx.fillStyle = "white";
+    ctx.font = "16px Arial";
+    ctx.fillText("Score: " + score, 10, 20);
+}
+
+function drawGameOver() {
+    ctx.fillStyle = "rgba(0,0,0,0.7)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "white";
+    ctx.font = "28px Arial";
+    ctx.fillText("GAME OVER", 110, 280);
+    ctx.font = "16px Arial";
+    ctx.fillText("Refresh to Restart", 130, 320);
+}
+
+function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    update();
+    drawPlayer();
+    spikes.forEach(drawSpike);
+    drawScore();
+
+    if (gameOver) drawGameOver();
+
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
